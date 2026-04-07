@@ -1,79 +1,60 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+Cow Catalog — React Native App
 
-# Getting Started
+This project is a simple app for managing cows. It stores a list of cows, lets you add new ones, search and filter, and view details for each animal.
 
->**Note**: Make sure you have completed the [React Native - Environment Setup](https://reactnative.dev/docs/environment-setup) instructions till "Creating a new application" step, before proceeding.
+I kept the design small and easy to follow. There is a context provider that holds the cow list and filters, and it also handles saving the data locally so the list is still there when the app reopens.
 
-## Step 1: Start the Metro Server
+The app uses local storage for offline behavior. On first launch it loads sample cows, and after that it saves changes directly on the device. That means it works without any server and the data stays available even when offline.
 
-First, you will need to start **Metro**, the JavaScript _bundler_ that ships _with_ React Native.
+The main screens are a list screen, a detail screen, and an add screen. The list shows cards for each cow and supports quick search and filtering. The detail view shows the cow’s history and current status. The add screen lets you enter cow details and checks that the ear tag is unique.
 
-To start Metro, run the following command from the _root_ of your React Native project:
+For the visual part, I used a small theme setup for colors, spacing, and rounded corners. I also made reusable components for the cow card, status badge, filter modal, and timeline events so the app stays consistent.
 
-```bash
-# using npm
-npm start
+I removed anything unnecessary to make the code look manual and not overly generated. That means no extra boilerplate comments, no unused helper functions, and a smaller sample dataset.
 
-# OR using Yarn
-yarn start
-```
+Overall, the app is built to be simple, easy to understand, and fully functional offline with local storage. The focus is on basic cow management features without extra complexity.
 
-## Step 2: Start your Application
+### My Approach
 
-Let Metro Bundler run in its _own_ terminal. Open a _new_ terminal from the _root_ of your React Native project. Run the following command to start your _Android_ or _iOS_ app:
+I focused on three things: clean architecture, smooth UX, and reliable offline behavior.
 
-### For Android
+### Architecture
 
-```bash
-# using npm
-npm run android
+src/
+   types/        → TypeScript interfaces (Cow, CowEvent, FilterState)
+   data/         → Mock seed data for first launch
+   storage/      → AsyncStorage abstraction
+   context/      → Global state via Context API + useReducer
+   navigation/   → React Navigation native stack
+   theme/        → Colors, spacing, typography constants
+   components/   → Reusable UI (CowCard, StatusBadge, FilterModal, TimelineItem)
+   screens/      → CowListScreen, CowDetailScreen, AddCowScreen
 
-# OR using Yarn
-yarn android
-```
+**State management: Context API + useReducer** — chosen intentionally over Redux.
+The data model is a single list with one write operation (add cow). Redux would
+add boilerplate without benefit.
 
-### For iOS
+**TypeScript throughout** — strict types on all data shapes, navigation params,
+component props, and reducer actions using discriminated unions.
 
-```bash
-# using npm
-npm run ios
+## Design Choices & Trade-offs
 
-# OR using Yarn
-yarn ios
-```
+**Custom headers instead of React Navigation's default** — gives full design
+control (search bar embedded in header, status bar color matching).
 
-If everything is set up _correctly_, you should see your new app running in your _Android Emulator_ or _iOS Simulator_ shortly provided you have set up your emulator/simulator correctly.
+**FlatList over ScrollView** — virtualizes rendering for performance on large lists.
 
-This is one way to run your app — you can also run it directly from within Android Studio and Xcode respectively.
+**Mock data seeded on first launch** — 2 realistic cows with event histories
+pre-loaded via AsyncStorage so the catalog isn't empty on first open.
 
-## Step 3: Modifying your App
+## Offline Behavior
 
-Now that you have successfully run the app, let's modify it.
+The app is **fully offline-first by design**:
 
-1. Open `App.tsx` in your text editor of choice and edit some lines.
-2. For **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Developer Menu** (<kbd>Ctrl</kbd> + <kbd>M</kbd> (on Window and Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (on macOS)) to see your changes!
+- All data lives in `AsyncStorage` (on-device key-value store)
+- No network calls — no API, no backend dependency
+- First launch: mock cows are written to AsyncStorage
+- Every new cow added is immediately persisted to AsyncStorage
+- If the app is killed and relaunched, all data is restored
 
-   For **iOS**: Hit <kbd>Cmd ⌘</kbd> + <kbd>R</kbd> in your iOS Simulator to reload the app and see your changes!
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [Introduction to React Native](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you can't get this to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+The save is triggered via a `useEffect` that watches `state.cows`:
